@@ -1,0 +1,11 @@
+Phần 1 - Kịch bản lỗi: LazyInitializationException
+1. Tại sao xảy ra lỗi này?
+Lỗi LazyInitializationException xảy ra khi ứng dụng cố gắng truy cập vào một tập hợp dữ liệu được cấu hình tải lười (ví dụ: prescription.getDetails()) sau khi Session của Hibernate đã bị đóng.
+Thông thường, Session được mở và đóng khép kín bên trong tầng Service (nhờ annotation @Transactional). Khi đối tượng Prescription được trả về cho tầng Controller và đẩy ra View (Thymeleaf) để hiển thị, View gọi hàm getDetails() để vẽ bảng. Lúc này, do Session không còn, Hibernate không thể tạo kết nối xuống Database để lấy chi tiết thuốc, dẫn đến lỗi.
+
+2. Cách khắc phục chuẩn mực:
+Thay vì dùng cấu hình OpenSessionInView (làm giảm hiệu năng), cách tốt nhất là chủ động tải trước dữ liệu ngay tại tầng Service/Repository bằng truy vấn JOIN FETCH.
+
+Ví dụ truy vấn HQL chuẩn:
+SELECT p FROM Prescription p JOIN FETCH p.details WHERE p.id = :id
+Lệnh này báo cho Hibernate biết: hãy lấy Đơn thuốc, đồng thời JOIN luôn bảng Chi tiết thuốc và gộp sẵn vào RAM trong cùng một câu lệnh SQL duy nhất trước khi đóng Session.
